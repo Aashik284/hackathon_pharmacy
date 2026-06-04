@@ -1,0 +1,111 @@
+<div class="page-container">
+  <h2 class="page-title">Shopping Cart</h2>
+
+  <!-- Order placed confirmation -->
+  <div class="order-success" *ngIf="orderPlaced">
+    <div class="success-icon">✅</div>
+    <h3>Order Placed Successfully!</h3>
+    <p>Your Order ID is <strong>#{{ lastOrderId }}</strong>.</p>
+    <p>You will receive your delivery at the provided address.</p>
+    <button class="btn btn-primary" (click)="goToOrders()">View My Orders</button>
+  </div>
+
+  <!-- Cart content -->
+  <div *ngIf="!orderPlaced">
+
+    <!-- Empty cart -->
+    <div class="empty-cart" *ngIf="cartItems.length === 0">
+      <p>🛒 Your cart is empty.</p>
+      <a routerLink="/medicines" class="btn btn-primary">Browse Medicines</a>
+    </div>
+
+    <!-- Cart items -->
+    <div *ngIf="cartItems.length > 0">
+
+      <!-- Prescription warning -->
+      <div class="alert alert-warning" *ngIf="cartService.hasPrescriptionItems()">
+        ⚠️ Some items require a prescription.
+        Please <a routerLink="/prescription">upload a verified prescription</a> before placing the order.
+      </div>
+
+      <!-- Items table -->
+      <table class="cart-table">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Subtotal</th>
+            <th>Remove</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of cartItems">
+            <td>
+              {{ item.medicine.name }}
+              <span class="rx-badge" *ngIf="item.medicine.requiresPrescription">Rx</span>
+            </td>
+            <td>₹{{ item.medicine.price }}</td>
+            <td>
+              <input
+                type="number"
+                [value]="item.quantity"
+                min="1"
+                [max]="item.medicine.stockQuantity"
+                (change)="updateQty(item.medicine.medicineId, $event)"
+                class="qty-input" />
+            </td>
+            <td>₹{{ (item.medicine.price * item.quantity) | number:'1.2-2' }}</td>
+            <td>
+              <button class="btn-remove" (click)="removeItem(item.medicine.medicineId)">✕</button>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3"><strong>Total</strong></td>
+            <td colspan="2"><strong>₹{{ total | number:'1.2-2' }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- Checkout form -->
+      <div class="checkout-form">
+        <h3>Delivery Details</h3>
+
+        <div class="form-group">
+          <label>Customer ID</label>
+          <input type="number" [(ngModel)]="customerId" class="form-input short" />
+        </div>
+
+        <div class="form-group">
+          <label>Delivery Address *</label>
+          <textarea
+            [(ngModel)]="deliveryAddress"
+            rows="3"
+            class="form-input"
+            placeholder="Enter your full delivery address"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <input
+            type="text"
+            [(ngModel)]="notes"
+            class="form-input"
+            placeholder="Any special instructions" />
+        </div>
+
+        <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+        <button
+          class="btn btn-success btn-lg"
+          (click)="checkout()"
+          [disabled]="loading">
+          {{ loading ? 'Placing Order...' : '✓ Place Order — ₹' + (total | number:'1.2-2') }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

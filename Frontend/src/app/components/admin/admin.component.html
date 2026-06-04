@@ -1,0 +1,174 @@
+<div class="page-container">
+  <h2 class="page-title">Admin Panel</h2>
+
+  <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+  <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <!-- Tab buttons -->
+  <div class="tabs">
+    <button [class.active]="activeTab==='medicines'"     (click)="setTab('medicines')">💊 Medicines</button>
+    <button [class.active]="activeTab==='add'"           (click)="setTab('add')">➕ Add Medicine</button>
+    <button [class.active]="activeTab==='orders'"        (click)="setTab('orders')">📦 Orders</button>
+    <button [class.active]="activeTab==='prescriptions'" (click)="setTab('prescriptions')">📋 Prescriptions</button>
+  </div>
+
+  <!-- ── Tab: Medicines list ─────────────────────────────── -->
+  <div *ngIf="activeTab==='medicines'">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Dosage</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Rx Required</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let med of medicines">
+          <td>{{ med.name }}</td>
+          <td>{{ med.categoryName }}</td>
+          <td>{{ med.dosage }}</td>
+          <td>₹{{ med.price }}</td>
+          <td [class.low-stock]="med.stockQuantity < 10">{{ med.stockQuantity }}</td>
+          <td>{{ med.requiresPrescription ? '✓ Yes' : '— No' }}</td>
+          <td>
+            <button class="btn btn-danger btn-sm" (click)="deleteMedicine(med.medicineId, med.name)">Remove</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Tab: Add Medicine ───────────────────────────────── -->
+  <div *ngIf="activeTab==='add'" class="form-card">
+    <h3 style="margin-bottom:1.2rem">Add New Medicine</h3>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Name *</label>
+        <input [(ngModel)]="newMed.name" class="form-input" placeholder="e.g. Aspirin 100mg" />
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select [(ngModel)]="newMed.categoryId" class="form-input">
+          <option value="0">Select Category</option>
+          <option *ngFor="let c of categories" [value]="c.categoryId">{{ c.name }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description</label>
+      <input [(ngModel)]="newMed.description" class="form-input" placeholder="Short description" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Dosage</label>
+        <input [(ngModel)]="newMed.dosage" class="form-input" placeholder="e.g. 100mg" />
+      </div>
+      <div class="form-group">
+        <label>Packaging</label>
+        <input [(ngModel)]="newMed.packaging" class="form-input" placeholder="e.g. Strip of 10" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Price (₹) *</label>
+        <input type="number" [(ngModel)]="newMed.price" class="form-input" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Stock Quantity *</label>
+        <input type="number" [(ngModel)]="newMed.stockQuantity" class="form-input" min="0" />
+      </div>
+    </div>
+
+    <div class="form-group checkbox-group">
+      <input type="checkbox" [(ngModel)]="newMed.requiresPrescription" id="rxCheck" />
+      <label for="rxCheck">Requires Prescription</label>
+    </div>
+
+    <button class="btn btn-primary btn-lg" (click)="addMedicine()">Add Medicine</button>
+  </div>
+
+  <!-- ── Tab: Orders ────────────────────────────────────── -->
+  <div *ngIf="activeTab==='orders'">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let order of orders">
+          <td>#{{ order.orderId }}</td>
+          <td>{{ order.customerName }}</td>
+          <td>{{ order.orderDate | date:'dd MMM yy' }}</td>
+          <td>₹{{ order.totalAmount | number:'1.2-2' }}</td>
+          <td>
+            <span class="status-badge" [ngClass]="statusClass(order.status)">{{ order.status }}</span>
+          </td>
+          <td>
+            <select
+              (change)="updateOrderStatus(order.orderId, $any($event.target).value)"
+              class="form-input short">
+              <option value="">Change...</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Dispatched">Dispatched</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Tab: Prescriptions ─────────────────────────────── -->
+  <div *ngIf="activeTab==='prescriptions'">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Customer ID</th>
+          <th>File Name</th>
+          <th>Uploaded On</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let rx of prescriptions">
+          <td>{{ rx.prescriptionId }}</td>
+          <td>{{ rx.customerId }}</td>
+          <td>
+            <a [href]="'http://localhost:5000' + rx.filePath" target="_blank">{{ rx.fileName }}</a>
+          </td>
+          <td>{{ rx.uploadedAt | date:'dd MMM yy' }}</td>
+          <td>
+            <span class="status-badge"
+              [class.status-confirmed]="rx.isVerified"
+              [class.status-pending]="!rx.isVerified">
+              {{ rx.isVerified ? '✓ Verified' : '⏳ Pending' }}
+            </span>
+          </td>
+          <td>
+            <button *ngIf="!rx.isVerified" class="btn btn-primary btn-sm"
+              (click)="verifyPrescription(rx.prescriptionId)">Verify</button>
+            <span *ngIf="rx.isVerified" style="color: green;">✓ Done</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>

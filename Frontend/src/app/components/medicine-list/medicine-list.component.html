@@ -1,0 +1,69 @@
+<div class="page-container">
+  <h2 class="page-title">Browse Medicines</h2>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <input
+      type="text"
+      [(ngModel)]="searchText"
+      (input)="onSearch()"
+      placeholder="Search by medicine name..."
+      class="search-input" />
+
+    <select [(ngModel)]="selectedCategory" (change)="onCategoryChange()" class="select-input">
+      <option [ngValue]="undefined">All Categories</option>
+      <option *ngFor="let cat of categories" [value]="cat.categoryId">{{ cat.name }}</option>
+    </select>
+
+    <button (click)="clearFilters()" class="btn btn-outline">Clear</button>
+  </div>
+
+  <!-- Success toast -->
+  <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+  <!-- Loading state -->
+  <div class="loading" *ngIf="loading">Loading medicines...</div>
+
+  <!-- Medicine grid -->
+  <div class="medicine-grid" *ngIf="!loading">
+
+    <div
+      class="medicine-card"
+      *ngFor="let med of medicines"
+      [class.out-of-stock]="med.stockQuantity === 0">
+
+      <div class="card-header">
+        <span class="category-tag">{{ med.categoryName }}</span>
+        <span class="rx-badge" *ngIf="med.requiresPrescription">Rx Required</span>
+      </div>
+
+      <h3 class="medicine-name">{{ med.name }}</h3>
+      <p class="medicine-desc">{{ med.description }}</p>
+
+      <div class="medicine-details">
+        <span *ngIf="med.dosage"><strong>Dosage:</strong> {{ med.dosage }}</span>
+        <span *ngIf="med.packaging"><strong>Pack:</strong> {{ med.packaging }}</span>
+      </div>
+
+      <div class="card-footer">
+        <span class="price">₹{{ med.price }}</span>
+        <span class="stock" [class.low-stock]="med.stockQuantity > 0 && med.stockQuantity < 10">
+          {{ med.stockQuantity > 0 ? 'In Stock (' + med.stockQuantity + ')' : 'Out of Stock' }}
+        </span>
+        <button
+          class="btn btn-primary btn-sm"
+          (click)="addToCart(med)"
+          [disabled]="med.stockQuantity === 0">
+          {{ med.stockQuantity > 0 ? 'Add to Cart' : 'Unavailable' }}
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Empty state -->
+    <div class="no-results" *ngIf="medicines.length === 0">
+      No medicines found. Try a different search or category.
+    </div>
+
+  </div>
+</div>
